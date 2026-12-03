@@ -5,7 +5,7 @@ from sqlalchemy.orm import relationship
 class Orden(Base):
     __tablename__ = "ordenes"
 
-    # Definir las columnas
+    #Definir las columnas
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     placa = Column(String(6), index=True, nullable=False)
     modelo = Column(String(20))
@@ -15,8 +15,6 @@ class Orden(Base):
 
     mecanico_id = Column(Integer, ForeignKey("mecanicos.id"), nullable=True)
 
-    # Relaciones
     mecanico = relationship("Mecanico", back_populates="ordenes")
     repuestos_usados = relationship("OrdenRepuesto", back_populates="orden", cascade="all, delete-orphan")
-    factura = relationship("Factura", back_populates="orden", uselist=False)
-    
+    factura=relationship("Factura", back_populates="orden", uselist=False)

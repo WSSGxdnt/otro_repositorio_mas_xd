@@ -31,4 +31,3 @@ class RepuestoResponse(BaseModel):
     stock_actual: int
 
     model_config = {"from_attributes": True}
-    

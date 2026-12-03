@@ -11,4 +11,3 @@ class MecanicoResponse(MecanicoCreate):
     activo: bool
 
     model_config = {"from_attributes": True}
-

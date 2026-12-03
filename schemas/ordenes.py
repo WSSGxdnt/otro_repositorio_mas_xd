@@ -24,7 +24,6 @@ class OrdenUpdate(BaseModel):
 class OrdenPatch(BaseModel):
     nuevo_estado: Optional[str] = Field(None, description="Ej: En diagnóstico, Reparada, Entregada")
     costo_reparacion: Optional[float] = Field(None, ge=0)
-    mano_obra: Optional[float] = Field(None, ge=0, description="Costo de mano de obra")
     falla_reportada: Optional[str] = None
 
 class MecanicoResumen(BaseModel):
@@ -58,3 +57,8 @@ class RepuestoEnOrdenResponse(BaseModel):
     precio_unitario_historico: float
 
     model_config = {"from_attributes": True}
+
+class OrdenPatch(BaseModel):
+    estado: Optional[str] = None
+    nuevo_estado: Optional[str] = None
+    mano_obra: Optional[float] = Field(default=None, ge=0)

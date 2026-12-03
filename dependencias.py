@@ -1,17 +1,47 @@
-from fastapi import Header, HTTPException, Query
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 
-async def verificar_api_key(x_api_key: str = Header(..., description="API Key secreta del taller")):
-    if x_api_key != "Sena2026":
-        raise HTTPException(status_code=401, detail="Acceso denegado. API Key inválido")
-    return x_api_key
+from core.config import settings
+from core.database import obtener_bd
+from core.security import ALGORITMO
+from models.usuario import Usuario as UsuarioModel
 
-def parametros_paginacion(
-    skip: int = Query(0, description="Cuantos registros saltar"),
-    limit: int = Query(10, description="Limite de registros a devolver")
-):
-    return {"skip": skip, "limit": limit}
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
-async def simular_base_datos():
-    print("1. [DEPENDENCIA] Abriendo la conexión con el Json...")
-    yield "Conexión está lista"
-    print("3. [DEPENDENCIA] Cerrando archivo Json y liberando memoria...")
+async def obtener_usuario_actual(
+        token: str = Depends(oauth2_scheme),
+        db: AsyncSession = Depends(obtener_bd)
+) -> UsuarioModel:
+    exception_credenciales = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Token Invalido o expirado",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITMO])
+        email: str = payload.get("sub")
+        if email is None:
+            raise exception_credenciales
+    except jwt.PyJWTError:
+        raise exception_credenciales
+
+    resultado = await db.execute(select(UsuarioModel).where(UsuarioModel.email == email))
+    usuario = resultado.scalar_one_or_none()
+
+    if usuario is None or not usuario.activo:
+        raise exception_credenciales
+
+    return usuario
+
+async def requerir_gerente(
+    usuario_actual: UsuarioModel = Depends(obtener_usuario_actual),
+) -> UsuarioModel:
+    if usuario_actual.rol != "gerente":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="acceso denegado: no eres gerente",
+        )
+    return usuario_actual
